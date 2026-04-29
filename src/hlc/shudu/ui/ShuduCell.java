@@ -10,6 +10,7 @@ public class ShuduCell extends JButton {
 	private Stack<String> historyStack;
 	private Color originalBackground;
 	private boolean isHighlighted = false;
+	private boolean isOriginal = false;
 	
 	public ShuduCell(){
 		this.setSize(50,50);
@@ -40,6 +41,14 @@ public class ShuduCell extends JButton {
 		} else {
 			this.setBackground(originalBackground);
 		}
+	}
+
+	public boolean isOriginal() {
+		return isOriginal;
+	}
+
+	public void setOriginal(boolean original) {
+		isOriginal = original;
 	}
 	
 	public void saveToHistory() {
