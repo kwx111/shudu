@@ -422,7 +422,7 @@ public class ShuduMainFrame extends JFrame {
 	private void init() {
 		ImageIcon image = new ImageIcon("icon/icon.png");
 		this.setIconImage(image.getImage());
-		this.setSize(515, 600);
+		this.setSize(515, 650);
 		this.setLocation(500, 50);
 		this.setTitle("数独游戏(By：侯龙超)");
 		this.setResizable(false);

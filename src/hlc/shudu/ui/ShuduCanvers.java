@@ -37,8 +37,9 @@ public class ShuduCanvers extends JPanel implements MouseListener {
 					Color bgColor = getColor(maps[i][j]);
 					cells[i][j].setBackground(bgColor);
 					cells[i][j].setOriginalBackground(bgColor);
-					cells[i][j].setEnabled(false);
+					cells[i][j].setOriginal(true);
 					cells[i][j].setForeground(Color.gray);
+					cells[i][j].addMouseListener(this);
 				} else {
 					cells[i][j].addMouseListener(this);
 				}
@@ -136,8 +137,9 @@ public class ShuduCanvers extends JPanel implements MouseListener {
 					Color bgColor = getColor(maps[i][j]);
 					cells[i][j].setBackground(bgColor);
 					cells[i][j].setOriginalBackground(bgColor);
-					cells[i][j].setEnabled(false);
+					cells[i][j].setOriginal(true);
 					cells[i][j].setForeground(Color.gray);
+					cells[i][j].addMouseListener(this);
 				} else {
 					cells[i][j].addMouseListener(this);
 				}
@@ -168,8 +170,9 @@ public class ShuduCanvers extends JPanel implements MouseListener {
 					Color bgColor = getColor(maps[i][j]);
 					cells[i][j].setBackground(bgColor);
 					cells[i][j].setOriginalBackground(bgColor);
-					cells[i][j].setEnabled(false);
+					cells[i][j].setOriginal(true);
 					cells[i][j].setForeground(Color.gray);
+					cells[i][j].addMouseListener(this);
 				} else {
 					cells[i][j].addMouseListener(this);
 				}
@@ -240,33 +243,42 @@ public class ShuduCanvers extends JPanel implements MouseListener {
 		// 清除所有高亮
 		clearAllHighlights();
 		
-		if ((modes & InputEvent.BUTTON3_MASK) != 0) {// 点击鼠标右键
-			// 清空点击单元格上的内容
-			clickedCell.setText("");
-		} else if ((modes & InputEvent.BUTTON1_MASK) != 0) {// 点击鼠标左键
-			// 如果点击的单元格有数字，高亮所有相同数字
+		if (clickedCell.isOriginal()) {
+			// 原始数字格，只能高亮相同数字，不能编辑
 			String cellText = clickedCell.getText();
 			if (!cellText.isEmpty()) {
 				highlightSameNumbers(cellText);
 			}
-			
-			// 如果选择数字窗口存在则销毁
-			if (selectNum != null) {
-				selectNum.dispose();
+		} else {
+			// 可编辑单元格
+			if ((modes & InputEvent.BUTTON3_MASK) != 0) {// 点击鼠标右键
+				// 清空点击单元格上的内容
+				clickedCell.setText("");
+			} else if ((modes & InputEvent.BUTTON1_MASK) != 0) {// 点击鼠标左键
+				// 如果点击的单元格有数字，高亮所有相同数字
+				String cellText = clickedCell.getText();
+				if (!cellText.isEmpty()) {
+					highlightSameNumbers(cellText);
+				}
+				
+				// 如果选择数字窗口存在则销毁
+				if (selectNum != null) {
+					selectNum.dispose();
+				}
+				// 新建一个选择窗口
+				selectNum = new SelectNumFrame();
+				// 设置选择窗口在显示器上的位置
+				selectNum.setLocation(e.getLocationOnScreen().x,
+						e.getLocationOnScreen().y);
+				// 将点击的单元格传递给数字选择窗口
+				selectNum.setCell(clickedCell);
+				// 将数独画布传递给数字选择窗口
+				selectNum.setCanvers(this);
+				// 显示数字选择窗口
+				selectNum.setVisible(true);
 			}
-			// 新建一个选择窗口
-			selectNum = new SelectNumFrame();
-			// 设置选择窗口在显示器上的位置
-			selectNum.setLocation(e.getLocationOnScreen().x,
-					e.getLocationOnScreen().y);
-			// 将点击的单元格传递给数字选择窗口
-			selectNum.setCell(clickedCell);
-			// 将数独画布传递给数字选择窗口
-			selectNum.setCanvers(this);
-			// 显示数字选择窗口
-			selectNum.setVisible(true);
+			checkFinish();
 		}
-		checkFinish();
 	}
 
 	/*
@@ -301,7 +313,7 @@ public class ShuduCanvers extends JPanel implements MouseListener {
 	public void clearAllUserInputs() {
 		for (int i = 0; i < 9; i++) {
 			for (int j = 0; j < 9; j++) {
-				if (cells[i][j].isEnabled()) {
+				if (!cells[i][j].isOriginal()) {
 					cells[i][j].setText("");
 				}
 			}
