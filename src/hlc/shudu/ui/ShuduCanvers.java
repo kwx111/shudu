@@ -210,8 +210,6 @@ public class ShuduCanvers extends JPanel implements MouseListener {
 			}
 			// 新建一个选择窗口
 			selectNum = new SelectNumFrame();
-			// 设置成模态窗口
-			selectNum.setModal(true);
 			// 设置选择窗口在显示器上的位置
 			selectNum.setLocation(e.getLocationOnScreen().x,
 					e.getLocationOnScreen().y);
