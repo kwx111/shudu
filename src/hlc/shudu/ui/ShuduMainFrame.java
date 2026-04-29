@@ -11,17 +11,22 @@ public class ShuduMainFrame extends JFrame {
 
 	public static int pass = 1;
 	public static JLabel lbPass;
-	public static long usedTime = 0;
+	public static long remainingTime = 0;
+	public static long totalTime = 0;
 	private ShuduCanvers panelCanvers;
 	public static Timer userTimeAction;
 	private MainFrame mainFrame;
 	private boolean isPaused = false;
 	private boolean isSettingsVisible = false;
+	
+	private static final int MIN_TIME_SECONDS = 180;
 
 	private JPanel panelSettings;
 	private JButton btnSettings;
 	private JButton btnPause;
 	private JButton btnHome;
+	private JButton btnPrevLevel;
+	private JButton btnNextLevel;
 	private JLabel lblPauseStatus;
 
 	public void setMainFrame(MainFrame mainFrame) {
@@ -45,13 +50,16 @@ public class ShuduMainFrame extends JFrame {
 		panelComponent.setLayout(new BorderLayout());
 
 		JPanel panelLeft = new JPanel();
-		panelLeft.setLayout(new BoxLayout(panelLeft, BoxLayout.Y_AXIS));
+		panelLeft.setLayout(new BorderLayout());
 		panelLeft.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+
+		JPanel panelSettingsAndNav = new JPanel();
+		panelSettingsAndNav.setLayout(new BorderLayout());
 
 		btnSettings = new JButton("设置");
 		btnSettings.setFont(new Font("", Font.BOLD, 14));
-		btnSettings.setPreferredSize(new Dimension(80, 30));
-		btnSettings.setMaximumSize(new Dimension(80, 30));
+		btnSettings.setPreferredSize(new Dimension(80, 65));
+		btnSettings.setMaximumSize(new Dimension(80, 65));
 		btnSettings.setBackground(new Color(255, 153, 102));
 		btnSettings.setForeground(Color.WHITE);
 		btnSettings.setFocusPainted(false);
@@ -63,10 +71,48 @@ public class ShuduMainFrame extends JFrame {
 			}
 		});
 
+		JPanel panelNavButtons = new JPanel();
+		panelNavButtons.setLayout(new GridLayout(2, 1, 0, 5));
+
+		btnPrevLevel = new JButton("上一关");
+		btnPrevLevel.setFont(new Font("", Font.BOLD, 12));
+		btnPrevLevel.setPreferredSize(new Dimension(70, 30));
+		btnPrevLevel.setBackground(new Color(102, 178, 255));
+		btnPrevLevel.setForeground(Color.WHITE);
+		btnPrevLevel.setFocusPainted(false);
+
+		btnPrevLevel.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				goToPrevLevel();
+			}
+		});
+
+		btnNextLevel = new JButton("下一关");
+		btnNextLevel.setFont(new Font("", Font.BOLD, 12));
+		btnNextLevel.setPreferredSize(new Dimension(70, 30));
+		btnNextLevel.setBackground(new Color(102, 178, 255));
+		btnNextLevel.setForeground(Color.WHITE);
+		btnNextLevel.setFocusPainted(false);
+
+		btnNextLevel.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				goToNextLevel();
+			}
+		});
+
+		panelNavButtons.add(btnPrevLevel);
+		panelNavButtons.add(btnNextLevel);
+
+		panelSettingsAndNav.add(btnSettings, BorderLayout.WEST);
+		panelSettingsAndNav.add(Box.createRigidArea(new Dimension(5, 0)), BorderLayout.CENTER);
+		panelSettingsAndNav.add(panelNavButtons, BorderLayout.EAST);
+
 		btnPause = new JButton("暂停");
 		btnPause.setFont(new Font("", Font.BOLD, 14));
-		btnPause.setPreferredSize(new Dimension(80, 30));
-		btnPause.setMaximumSize(new Dimension(80, 30));
+		btnPause.setPreferredSize(new Dimension(160, 30));
+		btnPause.setMaximumSize(new Dimension(160, 30));
 		btnPause.setBackground(new Color(255, 153, 102));
 		btnPause.setForeground(Color.WHITE);
 		btnPause.setFocusPainted(false);
@@ -83,11 +129,15 @@ public class ShuduMainFrame extends JFrame {
 		lblPauseStatus.setForeground(Color.RED);
 		lblPauseStatus.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-		panelLeft.add(btnSettings);
-		panelLeft.add(Box.createRigidArea(new Dimension(0, 5)));
-		panelLeft.add(btnPause);
-		panelLeft.add(Box.createRigidArea(new Dimension(0, 5)));
-		panelLeft.add(lblPauseStatus);
+		JPanel panelLeftBottom = new JPanel();
+		panelLeftBottom.setLayout(new BoxLayout(panelLeftBottom, BoxLayout.Y_AXIS));
+		panelLeftBottom.add(Box.createRigidArea(new Dimension(0, 5)));
+		panelLeftBottom.add(btnPause);
+		panelLeftBottom.add(Box.createRigidArea(new Dimension(0, 5)));
+		panelLeftBottom.add(lblPauseStatus);
+
+		panelLeft.add(panelSettingsAndNav, BorderLayout.NORTH);
+		panelLeft.add(panelLeftBottom, BorderLayout.CENTER);
 
 		JPanel panelMsg = new JPanel();
 		panelMsg.setBorder(new TitledBorder("消息区"));
@@ -128,11 +178,18 @@ public class ShuduMainFrame extends JFrame {
 		});
 		sysTimeAction.start();
 
+		initCountdownTime();
 		userTimeAction = new Timer(1000, new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				if (!isPaused) {
-					lbUserTime.setText("    您已用时：  " + (++usedTime) + " sec.");
+					if (remainingTime > 0) {
+						remainingTime--;
+						lbUserTime.setText("    剩余时间：  " + formatTime(remainingTime));
+					} else {
+						userTimeAction.stop();
+						handleTimeUp();
+					}
 				}
 			}
 		});
@@ -284,11 +341,81 @@ public class ShuduMainFrame extends JFrame {
 		this.dispose();
 		if (mainFrame != null) {
 			pass = 1;
-			usedTime = 0;
+			remainingTime = 0;
+			totalTime = 0;
 			mainFrame.setVisible(true);
 		} else {
 			MainFrame newMainFrame = new MainFrame();
 			newMainFrame.setVisible(true);
+		}
+	}
+
+	private void goToPrevLevel() {
+		if (pass <= 1) {
+			JOptionPane.showMessageDialog(this, "已经是第一关了！");
+			return;
+		}
+		pass--;
+		lbPass.setText("" + pass);
+		resetCountdownTime();
+		if (panelCanvers != null) {
+			panelCanvers.reLoadCanversWithoutCheck();
+		}
+	}
+
+	private void goToNextLevel() {
+		if (pass >= 10) {
+			JOptionPane.showMessageDialog(this, "已经是最后一关了！");
+			return;
+		}
+		pass++;
+		lbPass.setText("" + pass);
+		resetCountdownTime();
+		if (panelCanvers != null) {
+			panelCanvers.reLoadCanversWithoutCheck();
+		}
+	}
+
+	private void initCountdownTime() {
+		int baseTime = 600;
+		int timeReduction = (pass - 1) * 40;
+		totalTime = Math.max(MIN_TIME_SECONDS, baseTime - timeReduction);
+		remainingTime = totalTime;
+	}
+
+	public static void resetCountdownTime() {
+		int baseTime = 600;
+		int timeReduction = (pass - 1) * 40;
+		totalTime = Math.max(MIN_TIME_SECONDS, baseTime - timeReduction);
+		remainingTime = totalTime;
+	}
+
+	private String formatTime(long seconds) {
+		long minutes = seconds / 60;
+		long secs = seconds % 60;
+		return String.format("%d分%02d秒", minutes, secs);
+	}
+
+	private void handleTimeUp() {
+		isPaused = true;
+		if (panelCanvers != null) {
+			panelCanvers.setEnabled(false);
+		}
+		int option = JOptionPane.showConfirmDialog(this, 
+			"时间到！是否重新挑战本关？", "时间耗尽", 
+			JOptionPane.YES_NO_OPTION);
+		if (option == JOptionPane.YES_OPTION) {
+			resetCountdownTime();
+			if (panelCanvers != null) {
+				panelCanvers.reLoadCanversWithoutCheck();
+			}
+			isPaused = false;
+			if (panelCanvers != null) {
+				panelCanvers.setEnabled(true);
+			}
+			userTimeAction.start();
+		} else {
+			returnToMain();
 		}
 	}
 

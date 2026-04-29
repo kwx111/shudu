@@ -8,14 +8,38 @@ import javax.swing.JButton;
 
 public class ShuduCell extends JButton {
 	private Stack<String> historyStack;
+	private Color originalBackground;
+	private boolean isHighlighted = false;
 	
 	public ShuduCell(){
 		this.setSize(50,50);
 		Font font = new Font("",2,24);
 		this.setFont(font);
-		this.setBackground(new Color(255,153,102));
+		this.originalBackground = new Color(255,153,102);
+		this.setBackground(originalBackground);
 		this.setForeground(Color.BLUE);
 		historyStack = new Stack<String>();
+	}
+
+	public Color getOriginalBackground() {
+		return originalBackground;
+	}
+
+	public void setOriginalBackground(Color originalBackground) {
+		this.originalBackground = originalBackground;
+	}
+
+	public boolean isHighlighted() {
+		return isHighlighted;
+	}
+
+	public void setHighlighted(boolean highlighted) {
+		isHighlighted = highlighted;
+		if (highlighted) {
+			this.setBackground(new Color(255, 255, 0));
+		} else {
+			this.setBackground(originalBackground);
+		}
 	}
 	
 	public void saveToHistory() {

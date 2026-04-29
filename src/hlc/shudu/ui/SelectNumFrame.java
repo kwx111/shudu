@@ -6,18 +6,24 @@ import java.awt.event.*;
 
 public class SelectNumFrame extends JDialog implements MouseListener {
 	private ShuduCell cell;
+	private ShuduCanvers canvers;
 	private JButton[] numButtons;
 	private JButton btnDelete;
 	private JButton btnUndo;
+	private JButton btnClearAll;
 	private AWTEventListener globalMouseListener;
 
 	public void setCell(ShuduCell cell) {
 		this.cell = cell;
 	}
 
+	public void setCanvers(ShuduCanvers canvers) {
+		this.canvers = canvers;
+	}
+
 	public SelectNumFrame(){
 		this.setUndecorated(true);
-		this.setSize(150, 220);
+		this.setSize(150, 280);
 		this.setBackground(new Color(255,204,153, 123));
 		this.setLayout(null);
 		this.setModal(false);
@@ -91,7 +97,7 @@ public class SelectNumFrame extends JDialog implements MouseListener {
 	private void addActionButtons() {
 		btnDelete = new JButton("删除");
 		btnDelete.setSize(70, 50);
-		btnDelete.setLocation(5, 160);
+		btnDelete.setLocation(5, 150);
 		btnDelete.setFont(new Font("", Font.BOLD, 14));
 		btnDelete.setBackground(new Color(255, 102, 102));
 		btnDelete.setForeground(Color.WHITE);
@@ -112,7 +118,7 @@ public class SelectNumFrame extends JDialog implements MouseListener {
 
 		btnUndo = new JButton("回撤");
 		btnUndo.setSize(70, 50);
-		btnUndo.setLocation(75, 160);
+		btnUndo.setLocation(75, 150);
 		btnUndo.setFont(new Font("", Font.BOLD, 14));
 		btnUndo.setBackground(new Color(102, 178, 255));
 		btnUndo.setForeground(Color.WHITE);
@@ -134,6 +140,33 @@ public class SelectNumFrame extends JDialog implements MouseListener {
 			}
 		});
 		this.add(btnUndo);
+
+		btnClearAll = new JButton("清空");
+		btnClearAll.setSize(140, 50);
+		btnClearAll.setLocation(5, 210);
+		btnClearAll.setFont(new Font("", Font.BOLD, 18));
+		btnClearAll.setBackground(new Color(255, 153, 51));
+		btnClearAll.setForeground(Color.WHITE);
+		btnClearAll.setFocusPainted(false);
+		btnClearAll.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mousePressed(MouseEvent e) {
+				if ((e.getModifiers() & InputEvent.BUTTON1_MASK) != 0) {
+					if (canvers != null) {
+						int option = JOptionPane.showConfirmDialog(
+							SelectNumFrame.this,
+							"确定要清空所有已填写的数字吗？",
+							"确认清空",
+							JOptionPane.YES_NO_OPTION);
+						if (option == JOptionPane.YES_OPTION) {
+							canvers.clearAllUserInputs();
+						}
+					}
+				}
+				dispose();
+			}
+		});
+		this.add(btnClearAll);
 	}
 
 	@Override
