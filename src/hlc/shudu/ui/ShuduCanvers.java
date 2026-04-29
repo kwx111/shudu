@@ -18,7 +18,7 @@ public class ShuduCanvers extends JPanel implements MouseListener {
 	 * 默认构造函数
 	 */
 	public ShuduCanvers() {
-		ShuduMainFrame.usedTime = 0;
+		ShuduMainFrame.resetCountdownTime();
 		maps = ShuduHelper.getMap();
 		// 加载数独区
 		this.setLayout(null);
@@ -34,7 +34,9 @@ public class ShuduCanvers extends JPanel implements MouseListener {
 				if (passRole(ShuduMainFrame.pass)) {
 					cells[i][j].setText("" + maps[i][j]);
 					// 设置背景颜色
-					cells[i][j].setBackground(getColor(maps[i][j]));
+					Color bgColor = getColor(maps[i][j]);
+					cells[i][j].setBackground(bgColor);
+					cells[i][j].setOriginalBackground(bgColor);
 					cells[i][j].setEnabled(false);
 					cells[i][j].setForeground(Color.gray);
 				} else {
@@ -75,8 +77,9 @@ public class ShuduCanvers extends JPanel implements MouseListener {
 				ShuduMainFrame.pass = 1;
 			}
 		} else {
+			long usedTime = ShuduMainFrame.totalTime - ShuduMainFrame.remainingTime;
 			JOptionPane.showMessageDialog(this, "恭喜你通过本关！用时："
-					+ ShuduMainFrame.usedTime + "秒\n即将进入下一关！");
+					+ usedTime + "秒\n即将进入下一关！");
 		}
 		// 更新关卡提示
 		ShuduMainFrame.lbPass.setText("" + ShuduMainFrame.pass);
@@ -117,7 +120,7 @@ public class ShuduCanvers extends JPanel implements MouseListener {
 	 * 重新加载数独区
 	 */
 	public void reLoadCanvers() {
-		ShuduMainFrame.usedTime = 0;
+		ShuduMainFrame.resetCountdownTime();
 		maps = ShuduHelper.getMap();
 		for (int i = 0; i < 9; i++) {
 			for (int j = 0; j < 9; j++) {
@@ -130,7 +133,9 @@ public class ShuduCanvers extends JPanel implements MouseListener {
 				if (passRole(ShuduMainFrame.pass)) {
 					cells[i][j].setText("" + maps[i][j]);
 					// 设置背景颜色
-					cells[i][j].setBackground(getColor(maps[i][j]));
+					Color bgColor = getColor(maps[i][j]);
+					cells[i][j].setBackground(bgColor);
+					cells[i][j].setOriginalBackground(bgColor);
 					cells[i][j].setEnabled(false);
 					cells[i][j].setForeground(Color.gray);
 				} else {
@@ -142,6 +147,36 @@ public class ShuduCanvers extends JPanel implements MouseListener {
 		this.repaint();
 		checkFinish();
 
+	}
+
+	/*
+	 * 重新加载数独区（不调用checkFinish，用于重置本关）
+	 */
+	public void reLoadCanversWithoutCheck() {
+		maps = ShuduHelper.getMap();
+		for (int i = 0; i < 9; i++) {
+			for (int j = 0; j < 9; j++) {
+				this.remove(cells[i][j]);
+				// 创建单元格
+				cells[i][j] = new ShuduCell();
+				// 设置位置
+				cells[i][j].setLocation(20 + i * 50 + (i / 3) * 5, 20 + j * 50
+						+ (j / 3) * 5);
+				if (passRole(ShuduMainFrame.pass)) {
+					cells[i][j].setText("" + maps[i][j]);
+					// 设置背景颜色
+					Color bgColor = getColor(maps[i][j]);
+					cells[i][j].setBackground(bgColor);
+					cells[i][j].setOriginalBackground(bgColor);
+					cells[i][j].setEnabled(false);
+					cells[i][j].setForeground(Color.gray);
+				} else {
+					cells[i][j].addMouseListener(this);
+				}
+				this.add(cells[i][j]);
+			}
+		}
+		this.repaint();
 	}
 
 	/*
@@ -200,27 +235,78 @@ public class ShuduCanvers extends JPanel implements MouseListener {
 	@Override
 	public void mousePressed(MouseEvent e) {
 		int modes = e.getModifiers();
+		ShuduCell clickedCell = (ShuduCell) e.getSource();
+		
+		// 清除所有高亮
+		clearAllHighlights();
+		
 		if ((modes & InputEvent.BUTTON3_MASK) != 0) {// 点击鼠标右键
 			// 清空点击单元格上的内容
-			((ShuduCell) e.getSource()).setText("");
+			clickedCell.setText("");
 		} else if ((modes & InputEvent.BUTTON1_MASK) != 0) {// 点击鼠标左键
+			// 如果点击的单元格有数字，高亮所有相同数字
+			String cellText = clickedCell.getText();
+			if (!cellText.isEmpty()) {
+				highlightSameNumbers(cellText);
+			}
+			
 			// 如果选择数字窗口存在则销毁
 			if (selectNum != null) {
 				selectNum.dispose();
 			}
 			// 新建一个选择窗口
 			selectNum = new SelectNumFrame();
-			// 设置成模态窗口
-			selectNum.setModal(true);
 			// 设置选择窗口在显示器上的位置
 			selectNum.setLocation(e.getLocationOnScreen().x,
 					e.getLocationOnScreen().y);
 			// 将点击的单元格传递给数字选择窗口
-			selectNum.setCell((ShuduCell) e.getSource());
+			selectNum.setCell(clickedCell);
+			// 将数独画布传递给数字选择窗口
+			selectNum.setCanvers(this);
 			// 显示数字选择窗口
 			selectNum.setVisible(true);
 		}
 		checkFinish();
+	}
+
+	/*
+	 * 清除所有高亮
+	 */
+	public void clearAllHighlights() {
+		for (int i = 0; i < 9; i++) {
+			for (int j = 0; j < 9; j++) {
+				if (cells[i][j].isHighlighted()) {
+					cells[i][j].setHighlighted(false);
+				}
+			}
+		}
+	}
+
+	/*
+	 * 高亮所有相同数字
+	 */
+	public void highlightSameNumbers(String number) {
+		for (int i = 0; i < 9; i++) {
+			for (int j = 0; j < 9; j++) {
+				if (cells[i][j].getText().equals(number)) {
+					cells[i][j].setHighlighted(true);
+				}
+			}
+		}
+	}
+
+	/*
+	 * 清空所有用户填写的数字
+	 */
+	public void clearAllUserInputs() {
+		for (int i = 0; i < 9; i++) {
+			for (int j = 0; j < 9; j++) {
+				if (cells[i][j].isEnabled()) {
+					cells[i][j].setText("");
+				}
+			}
+		}
+		this.repaint();
 	}
 
 	/*
