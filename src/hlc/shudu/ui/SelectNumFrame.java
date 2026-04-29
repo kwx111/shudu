@@ -3,14 +3,13 @@ package hlc.shudu.ui;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.util.Stack;
 
-public class SelectNumFrame extends JDialog implements MouseListener, FocusListener {
+public class SelectNumFrame extends JDialog implements MouseListener {
 	private ShuduCell cell;
 	private JButton[] numButtons;
 	private JButton btnDelete;
 	private JButton btnUndo;
-	private Stack<String> historyStack;
+	private AWTEventListener globalMouseListener;
 
 	public void setCell(ShuduCell cell) {
 		this.cell = cell;
@@ -21,29 +20,54 @@ public class SelectNumFrame extends JDialog implements MouseListener, FocusListe
 		this.setSize(150, 220);
 		this.setBackground(new Color(255,204,153, 123));
 		this.setLayout(null);
-		this.setModal(true);
-
-		historyStack = new Stack<String>();
+		this.setModal(false);
 
 		addNum();
 		addActionButtons();
-		addMouseListenerToRootPane();
+		addWindowListener(new WindowAdapter() {
+			@Override
+			public void windowOpened(WindowEvent e) {
+				addGlobalMouseListener();
+			}
+			
+			@Override
+			public void windowClosed(WindowEvent e) {
+				removeGlobalMouseListener();
+			}
+		});
 	}
 
-	private void addMouseListenerToRootPane() {
-		this.addFocusListener(this);
-
-		MouseAdapter adapter = new MouseAdapter() {
+	private void addGlobalMouseListener() {
+		if (globalMouseListener != null) {
+			return;
+		}
+		globalMouseListener = new AWTEventListener() {
 			@Override
-			public void mousePressed(MouseEvent e) {
-				Component source = e.getComponent();
-				if (source == SelectNumFrame.this.getContentPane() || source == SelectNumFrame.this) {
-					dispose();
+			public void eventDispatched(AWTEvent event) {
+				if (event instanceof MouseEvent) {
+					MouseEvent me = (MouseEvent) event;
+					if (me.getID() == MouseEvent.MOUSE_PRESSED) {
+						Point clickPoint = me.getLocationOnScreen();
+						Rectangle frameBounds = SelectNumFrame.this.getBounds();
+						
+						if (!frameBounds.contains(clickPoint)) {
+							Component source = me.getComponent();
+							if (!(source instanceof ShuduCell)) {
+								dispose();
+							}
+						}
+					}
 				}
 			}
 		};
-		this.getContentPane().addMouseListener(adapter);
-		this.addMouseListener(adapter);
+		Toolkit.getDefaultToolkit().addAWTEventListener(globalMouseListener, AWTEvent.MOUSE_EVENT_MASK);
+	}
+	
+	private void removeGlobalMouseListener() {
+		if (globalMouseListener != null) {
+			Toolkit.getDefaultToolkit().removeAWTEventListener(globalMouseListener);
+			globalMouseListener = null;
+		}
 	}
 
 	private void addNum() {
@@ -77,7 +101,7 @@ public class SelectNumFrame extends JDialog implements MouseListener, FocusListe
 			public void mousePressed(MouseEvent e) {
 				if ((e.getModifiers() & InputEvent.BUTTON1_MASK) != 0) {
 					if (cell != null && !cell.getText().isEmpty()) {
-						historyStack.push(cell.getText());
+						cell.saveToHistory();
 						cell.setText("");
 					}
 				}
@@ -97,8 +121,12 @@ public class SelectNumFrame extends JDialog implements MouseListener, FocusListe
 			@Override
 			public void mousePressed(MouseEvent e) {
 				if ((e.getModifiers() & InputEvent.BUTTON1_MASK) != 0) {
-					if (cell != null && !historyStack.isEmpty()) {
-						String lastValue = historyStack.pop();
+					if (cell != null && cell.hasHistory()) {
+						String currentText = cell.getText();
+						if (!currentText.isEmpty()) {
+							cell.saveToHistory();
+						}
+						String lastValue = cell.undo();
 						cell.setText(lastValue);
 					}
 				}
@@ -106,15 +134,6 @@ public class SelectNumFrame extends JDialog implements MouseListener, FocusListe
 			}
 		});
 		this.add(btnUndo);
-	}
-
-	@Override
-	public void focusGained(FocusEvent e) {
-	}
-
-	@Override
-	public void focusLost(FocusEvent e) {
-		dispose();
 	}
 
 	@Override
@@ -129,10 +148,7 @@ public class SelectNumFrame extends JDialog implements MouseListener, FocusListe
 			if (source instanceof JButton) {
 				JButton btn = (JButton) source;
 				if (cell != null) {
-					String currentText = cell.getText();
-					if (!currentText.isEmpty()) {
-						historyStack.push(currentText);
-					}
+					cell.saveToHistory();
 					cell.setText(btn.getText());
 				}
 			}
