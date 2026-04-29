@@ -1,6 +1,6 @@
 package hlc.shudu.app;
 
-import hlc.shudu.ui.ShuduMainFrame;
+import hlc.shudu.ui.MainFrame;
 
 public class AppStart {
 
@@ -8,8 +8,7 @@ public class AppStart {
 	 * @param args
 	 */
 	public static void main(String[] args) {
-		// TODO Auto-generated method stub
-		ShuduMainFrame mainFrame = new ShuduMainFrame();
+		MainFrame mainFrame = new MainFrame();
 		mainFrame.setVisible(true);
 	}
 
